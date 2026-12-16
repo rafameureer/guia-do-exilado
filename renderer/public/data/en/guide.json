@@ -365,5 +365,51 @@
    "Two-phase fight: prioritize capping Lightning Resistance and Fire Resistance, and save dodge roll for the ground slams.",
    "End of Act 5. Act 6 joins the guide as soon as its data is out."
   ]
+ },
+ "a6-01": {
+  "title": "Talk to The Hooded One in All That Remains and head to Corrupted Expanse"
+ },
+ "a6-02": {
+  "title": "Find the rift to Asala's Dream in Corrupted Expanse",
+  "notes": [
+   "The three dreams (Asala, Doryani, and Tavakai) can be completed in any order."
+  ]
+ },
+ "a6-03": {
+  "title": "Defeat Asala, the Divine Sekhema and open the cocoon"
+ },
+ "a6-04": {
+  "title": "Enter Doryani's Dream from Corrupted Expanse"
+ },
+ "a6-05": {
+  "title": "Defeat Doryani, the Prodigium and open the cocoon"
+ },
+ "a6-06": {
+  "title": "Enter Tavakai's Dream from Corrupted Expanse"
+ },
+ "a6-07": {
+  "title": "Defeat Tavakai, the Ngakuramakoi and open the cocoon"
+ },
+ "a6-08": {
+  "title": "Talk to The Hooded One in Corrupted Expanse and enter Oriana's Dream"
+ },
+ "a6-09": {
+  "title": "Defeat Oriana, the Fractured and head to Domain of the Beast",
+  "notes": [
+   "Wait for the Book of Specialisation to drop after the fight and use it before leaving."
+  ]
+ },
+ "a6-10": {
+  "title": "Cross Domain of the Beast to Nexus of Nightmare",
+  "notes": [
+   "Make sure all elemental resistances (Fire, Cold, and Lightning) are capped before facing the final boss."
+  ]
+ },
+ "a6-11": {
+  "title": "Defeat The Beast and talk to Doryani in Ziggurat Refuge",
+  "notes": [
+   "Three-form fight with heavy physical and elemental damage (Fire, Cold, and Lightning).",
+   "End of the campaign: travel to Ziggurat Refuge and talk to Doryani to claim the final Book of Specialisation (+2 passive points) and start mapping."
+  ]
  }
 }

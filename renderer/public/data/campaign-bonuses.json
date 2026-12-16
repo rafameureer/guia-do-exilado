@@ -423,6 +423,36 @@
     }
    ],
    "value": 2
+  },
+  {
+   "act": 6,
+   "cat": "passive",
+   "title": "+2 pontos passivos",
+   "where": "Oriana's Dream",
+   "area": "g6_5",
+   "how": "Após concluir os três sonhos em Corrupted Expanse, entre em Oriana's Dream, derrote Oriana, the Fractured e use o Book of Specialisation (aguarde o drop antes de sair).",
+   "items": [
+    {
+     "item": "Book of Specialisation",
+     "verb": "use"
+    }
+   ],
+   "value": 2
+  },
+  {
+   "act": 6,
+   "cat": "passive",
+   "title": "+2 pontos passivos",
+   "where": "Ziggurat Refuge",
+   "area": "g_endgame_town",
+   "how": "Após derrotar The Beast em Nexus of Nightmare, viaje para Ziggurat Refuge, fale com Doryani e use o Book of Specialisation final.",
+   "items": [
+    {
+     "item": "Book of Specialisation",
+     "verb": "use"
+    }
+   ],
+   "value": 2
   }
  ]
 }

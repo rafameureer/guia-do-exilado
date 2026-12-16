@@ -621,6 +621,61 @@
    "levelMax": 60
   },
   {
+   "id": "g6_town",
+   "act": 6,
+   "name": "All That Remains",
+   "town": true
+  },
+  {
+   "id": "g6_1",
+   "act": 6,
+   "name": "Corrupted Expanse",
+   "levelMin": 61,
+   "levelMax": 61
+  },
+  {
+   "id": "g6_2",
+   "act": 6,
+   "name": "Asala's Dream",
+   "levelMin": 61,
+   "levelMax": 61
+  },
+  {
+   "id": "g6_3",
+   "act": 6,
+   "name": "Doryani's Dream",
+   "levelMin": 61,
+   "levelMax": 61
+  },
+  {
+   "id": "g6_4",
+   "act": 6,
+   "name": "Tavakai's Dream",
+   "levelMin": 61,
+   "levelMax": 61
+  },
+  {
+   "id": "g6_5",
+   "act": 6,
+   "name": "Oriana's Dream",
+   "levelMin": 63,
+   "levelMax": 63
+  },
+  {
+   "id": "g6_6_1",
+   "act": 6,
+   "name": "Domain of the Beast",
+   "levelMin": 64,
+   "levelMax": 64
+  },
+  {
+   "id": "g6_6_2",
+   "act": 6,
+   "name": "Nexus of Nightmare",
+   "levelMin": 64,
+   "levelMax": 64
+  },
+  {
    "id": "g_endgame_town",
    "act": 8,
    "name": "Ziggurat Refuge",

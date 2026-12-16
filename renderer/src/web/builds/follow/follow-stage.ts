@@ -58,7 +58,10 @@ function stageRank(stages: readonly FollowStage[], i: number, acts: ReadonlyMap<
   const s = stages[i];
   const start = stageStart(s, acts);
   if (start != null) return start;
-  if (s.act != null && acts.size) return Math.max(...acts.values()) + s.act;
+  if (s.act != null && acts.size) {
+    const earlier = [...acts.entries()].filter(([a]) => a < s.act!).map(([, lv]) => lv);
+    return (earlier.length ? Math.max(...earlier) : Math.max(...acts.values())) + s.act;
+  }
   if (i !== endgameIndex(stages)) return null;
   // Right after the stages before it, so a later "Level 90+" still wins once reached.
   const before = stages.slice(0, i).map((_, j) => stageRank(stages, j, acts)).filter((r): r is number => r != null);
