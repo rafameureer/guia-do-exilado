@@ -56,13 +56,14 @@ test('saved id that is not a step at all falls back to the first step', () => {
 
 test('acts list comes from the guide in order; acts with no steps have no steps to show', () => {
   const { e } = open();
-  assert.deepEqual(e.acts(), [1, 2, 3, 4]);
-  assert.equal(e.stepsOfAct(5).length, 0);
+  assert.deepEqual(e.acts(), [1, 2, 3, 4, 5]);
+  assert.equal(e.stepsOfAct(6).length, 0);
   assert.equal(e.stepsOfAct(1)[0].id, 'a1-01');
+  assert.equal(e.stepsOfAct(5)[0].id, 'a5-01');
 });
 
 test('saved "finished" only shows as finished on the last step', () => {
-  assert.equal(open({ step: 'a4-22', finished: true }).e.finished(), true);
+  assert.equal(open({ step: 'a5-15', finished: true }).e.finished(), true);
   assert.equal(open({ step: 'a2-01', finished: true }).e.finished(), false);
 });
 
@@ -106,7 +107,15 @@ test('Act 3 optional areas (g3_4, g3_7, g3_9) never take the place of the main s
   }
 });
 
-test('end of Act 1 goes into Act 2, end of Act 3 into Act 4', () => {
+test('Act 5 optional side areas (g5_6, g5_8_2, g5_4) never take the place of the main step', () => {
+  for (const [step, area, side] of [['a5-05', 'g5_5', 'g5_6'], ['a5-07', 'g5_8_1', 'g5_8_2'], ['a5-09', 'g5_10', 'g5_4']]) {
+    const { go, id } = open({ step, initial: area });
+    go(side);
+    assert.equal(id(), step, side);
+  }
+});
+
+test('end of Act 1 goes into Act 2, end of Act 3 into Act 4, end of Act 4 into Act 5', () => {
   let s = open({ step: 'a1-23', initial: 'g1_15' });
   s.go('g2_1');
   assert.equal(s.id(), 'a2-01');
@@ -114,57 +123,61 @@ test('end of Act 1 goes into Act 2, end of Act 3 into Act 4', () => {
   s.go('g4_town');
   assert.equal(s.id(), 'a4-01');
   assert.equal(s.e.currentAct(), 4);
+  s = open({ step: 'a4-22', initial: 'g4_11_2' });
+  s.go('g5_1');
+  assert.equal(s.id(), 'a5-01');
+  assert.equal(s.e.currentAct(), 5);
 });
 
-test('Act 4 to the end, then the endgame town finishes the campaign', () => {
-  const { app, e, go, id } = open({ step: 'a4-19', initial: 'g4_8b' });
-  go('g4_10', 'g4_11_1b', 'g4_11_2');
-  assert.equal(id(), 'a4-22');
+test('Act 5 to the end, then the endgame town finishes the campaign', () => {
+  const { app, e, go, id } = open({ step: 'a5-12', initial: 'g5_13' });
+  go('g5_14', 'g5_15', 'g5_16');
+  assert.equal(id(), 'a5-15');
   assert.equal(e.isLast(), true);
   assert.equal(e.finished(), false);
   go('g_endgame_town');
   assert.equal(e.finished(), true);
   assert.equal(app.state.get().guide.finished, true);
-  assert.equal(id(), 'a4-22');
+  assert.equal(id(), 'a5-15');
 });
 
-test('on the last step, an Act 5 area also ends the campaign (no guide for it yet)', () => {
-  const { e, go } = open({ step: 'a4-22', initial: 'g4_11_2' });
-  go('g5_1');
+test('on the last step, an Act 6 area also ends the campaign (no guide for it yet)', () => {
+  const { e, go } = open({ step: 'a5-15', initial: 'g5_16' });
+  go('g6_1');
   assert.equal(e.finished(), true);
 });
 
 test('on the last step, a waypoint back to an old act does not end it', () => {
-  const { e, go } = open({ step: 'a4-22', initial: 'g4_11_2' });
-  go('g4_town', 'g1_town', 'g2_3');
+  const { e, go } = open({ step: 'a5-15', initial: 'g5_16' });
+  go('g5_town', 'g1_town', 'g2_3');
   assert.equal(e.finished(), false);
 });
 
 test('next() on the last step marks it finished; going back clears it', () => {
-  const { e } = open({ step: 'a4-22' });
+  const { e } = open({ step: 'a5-15' });
   e.next();
   assert.equal(e.finished(), true);
   e.prev();
   assert.equal(e.finished(), false);
-  assert.equal(e.current().id, 'a4-21');
+  assert.equal(e.current().id, 'a5-14');
 });
 
-test('mid Act 4, an Act 5 area does nothing (no Act 5 steps)', () => {
-  const { e, go, id } = open({ step: 'a4-10', initial: 'g4_town' });
-  go('g5_1');
-  assert.equal(id(), 'a4-10');
+test('mid Act 5, an Act 6 area does nothing (no Act 6 steps)', () => {
+  const { e, go, id } = open({ step: 'a5-05', initial: 'g5_5' });
+  go('g6_1');
+  assert.equal(id(), 'a5-05');
   assert.equal(e.finished(), false);
 });
 
-test('app opened in the endgame town with the guide still in Act 4: campaign is over', () => {
-  const { e, id } = open({ step: 'a4-15', initial: 'g_endgame_town' });
-  assert.ok(e.finished() || id() === 'a4-22', `step ${id()}, finished ${e.finished()}`);
+test('app opened in the endgame town with the guide still in Act 5: campaign is over', () => {
+  const { e, id } = open({ step: 'a5-08', initial: 'g_endgame_town' });
+  assert.ok(e.finished() || id() === 'a5-15', `step ${id()}, finished ${e.finished()}`);
 });
 
-test('mid Act 4, walking into the endgame town ends the campaign on the last step', () => {
-  const { e, go, id } = open({ step: 'a4-10', initial: 'g4_town' });
+test('mid Act 5, walking into the endgame town ends the campaign on the last step', () => {
+  const { e, go, id } = open({ step: 'a5-05', initial: 'g5_5' });
   go('g_endgame_town');
-  assert.equal(id(), 'a4-22');
+  assert.equal(id(), 'a5-15');
   assert.equal(e.finished(), true);
 });
 
@@ -331,7 +344,9 @@ test('goTo, goToAct, reset and prev at the first step', () => {
   e.goToAct(4);
   assert.equal(id(), 'a4-01');
   e.goToAct(5);
-  assert.equal(id(), 'a4-01');
+  assert.equal(id(), 'a5-01');
+  e.goToAct(6);
+  assert.equal(id(), 'a5-01');
   e.reset();
   assert.equal(id(), 'a1-01');
   e.prev();

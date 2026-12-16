@@ -302,7 +302,68 @@
  "a4-22": {
   "title": "Complete Heart of the Tribe",
   "notes": [
-   "End of Act 4. Acts 5 and 6 join the guide as soon as their data is out."
+   "End of Act 4. Return to Kingsmarch and head to Oriath Harbour (Act 5)."
+  ]
+ },
+ "a5-01": {
+  "title": "Free Cedrus and defeat Odyg, the Watch Sergeant"
+ },
+ "a5-02": {
+  "title": "Talk to the NPCs in The Hideaway and head to Slums of Theopolis",
+  "notes": [
+   "Pick up the opening quests from Cedrus and Elwynian."
+  ]
+ },
+ "a5-03": {
+  "title": "Cross Slums of Theopolis to The Cisterns",
+  "notes": [
+   "Slums of Theopolis has no waypoint; push straight to the entrance to The Cisterns."
+  ]
+ },
+ "a5-04": {
+  "title": "Defeat The Vermin Lord and head to Plaza of Patrons"
+ },
+ "a5-05": {
+  "title": "Signal Cedrus and head to Eternal Pantheon"
+ },
+ "a5-06": {
+  "title": "Solve the Eternal Pantheon puzzle and head to The Hallowed Tombs",
+  "notes": [
+   "Interact with the shrines at the back of the cathedral and defeat Phanos, Last Disciple of Auria."
+  ]
+ },
+ "a5-07": {
+  "title": "Cross The Hallowed Tombs to Gardens of Cecilia"
+ },
+ "a5-08": {
+  "title": "Cross Gardens of Cecilia to Fallen Estates",
+  "notes": [
+   "Hugging the outer edge helps find the exit faster through the hedge maze sections."
+  ]
+ },
+ "a5-09": {
+  "title": "Cross Fallen Estates to Estate of the High Templar"
+ },
+ "a5-10": {
+  "title": "Defeat Siro, the Tortured Beast and descend to The Undercroft"
+ },
+ "a5-11": {
+  "title": "Cross The Undercroft to Cradle of the Nine"
+ },
+ "a5-12": {
+  "title": "Defeat Paulius, Protector of the Nine and head to The Procession Hall"
+ },
+ "a5-13": {
+  "title": "Defeat Nero, Pontifex of Utopia and head to Noble Terraces"
+ },
+ "a5-14": {
+  "title": "Cross Noble Terraces to Square of the Saviour"
+ },
+ "a5-15": {
+  "title": "Defeat Lumerius, the Saviour",
+  "notes": [
+   "Two-phase fight: prioritize capping Lightning Resistance and Fire Resistance, and save dodge roll for the ground slams.",
+   "End of Act 5. Act 6 joins the guide as soon as its data is out."
   ]
  }
 }

@@ -961,8 +961,9 @@
           "area": "g4_11_2",
           "kind": "boss",
           "title": "Conclua Heart of the Tribe",
+          "target": "g5_1",
           "notes": [
-            "Fim do Ato 4. Os Atos 5 e 6 entram no guia assim que os dados deles saírem."
+            "Fim do Ato 4. Volte a Kingsmarch e siga para Oriath Harbour (Ato 5)."
           ],
           "rewards": [
             {
@@ -975,7 +976,199 @@
     },
     {
       "act": 5,
-      "steps": []
+      "steps": [
+        {
+          "id": "a5-01",
+          "area": "g5_1",
+          "kind": "boss",
+          "title": "Salve Cedrus e derrote Odyg, the Watch Sergeant",
+          "target": "g5_town",
+          "optionals": [
+            {
+              "text": "The Fair Marylene (navio opcional)",
+              "en": "The Fair Marylene (optional ship)"
+            }
+          ]
+        },
+        {
+          "id": "a5-02",
+          "area": "g5_town",
+          "kind": "quest",
+          "title": "Fale com os NPCs em The Hideaway e siga para Slums of Theopolis",
+          "target": "g5_2",
+          "notes": [
+            "Pegue as missões iniciais com Cedrus e Elwynian."
+          ]
+        },
+        {
+          "id": "a5-03",
+          "area": "g5_2",
+          "kind": "travel",
+          "title": "Atravesse Slums of Theopolis até The Cisterns",
+          "target": "g5_3_1",
+          "notes": [
+            "Slums of Theopolis não tem waypoint; siga direto até a descida para The Cisterns."
+          ]
+        },
+        {
+          "id": "a5-04",
+          "area": "g5_3_1",
+          "kind": "boss",
+          "title": "Derrote The Vermin Lord e siga para Plaza of Patrons",
+          "target": "g5_5",
+          "optionals": [
+            {
+              "text": "Restoring the Supply: destrua os Roach Nests na roda d'água e entregue a Elwynian",
+              "reward": {
+                "quest": "Restoring the Supply",
+                "items": "+5% increased maximum Life"
+              },
+              "en": "Restoring the Supply: destroy the Roach Nests on the waterwheel and turn in to Elwynian"
+            }
+          ]
+        },
+        {
+          "id": "a5-05",
+          "area": "g5_5",
+          "kind": "quest",
+          "title": "Sinalize para Cedrus e siga para Eternal Pantheon",
+          "target": "g5_7",
+          "optionals": [
+            {
+              "text": "Thrax, Cyclops of Trarthus (The Grand Arena)",
+              "reward": {
+                "quest": "Dear Veronica",
+                "items": "2 Weapon Set Passive Skill Points"
+              },
+              "en": "Thrax, Cyclops of Trarthus (The Grand Arena)",
+              "area": "g5_6"
+            },
+            {
+              "text": "The Profane Colossus (chefe opcional)",
+              "en": "The Profane Colossus (optional boss)"
+            }
+          ]
+        },
+        {
+          "id": "a5-06",
+          "area": "g5_7",
+          "kind": "boss",
+          "title": "Resolva o puzzle do Eternal Pantheon e siga para The Hallowed Tombs",
+          "target": "g5_8_1",
+          "notes": [
+            "Interaja com os altares no fundo da catedral e derrote Phanos, Last Disciple of Auria."
+          ]
+        },
+        {
+          "id": "a5-07",
+          "area": "g5_8_1",
+          "kind": "travel",
+          "title": "Atravesse The Hallowed Tombs até Gardens of Cecilia",
+          "target": "g5_9",
+          "optionals": [
+            {
+              "text": "Heart of the Blight (Blighted Crypt)",
+              "reward": {
+                "quest": "The Blighted",
+                "items": "+40 Spirit"
+              },
+              "en": "Heart of the Blight (Blighted Crypt)",
+              "area": "g5_8_2",
+              "items": "+40 Spirit"
+            }
+          ]
+        },
+        {
+          "id": "a5-08",
+          "area": "g5_9",
+          "kind": "travel",
+          "title": "Atravesse Gardens of Cecilia até Fallen Estates",
+          "target": "g5_10",
+          "notes": [
+            "Acompanhar a borda externa facilita encontrar a saída nos trechos de labirinto."
+          ]
+        },
+        {
+          "id": "a5-09",
+          "area": "g5_10",
+          "kind": "travel",
+          "title": "Atravesse Fallen Estates até Estate of the High Templar",
+          "target": "g5_11",
+          "optionals": [
+            {
+              "text": "Armando, the Showman (Den of Pleasure)",
+              "reward": {
+                "quest": "Pleasure and Pain",
+                "items": "2 Weapon Set Passive Skill Points"
+              },
+              "en": "Armando, the Showman (Den of Pleasure)",
+              "area": "g5_4"
+            }
+          ]
+        },
+        {
+          "id": "a5-10",
+          "area": "g5_11",
+          "kind": "boss",
+          "title": "Derrote Siro, the Tortured Beast e desça para The Undercroft",
+          "target": "g5_12",
+          "optionals": [
+            {
+              "text": "Gemling Apparatus",
+              "en": "Gemling Apparatus",
+              "items": "Gemcutter's Prism"
+            }
+          ]
+        },
+        {
+          "id": "a5-11",
+          "area": "g5_12",
+          "kind": "travel",
+          "title": "Atravesse The Undercroft até Cradle of the Nine",
+          "target": "g5_13",
+          "optionals": [
+            {
+              "text": "Resgate Rafe na Makeshift Prison",
+              "reward": {
+                "quest": "The Rat Eater",
+                "items": "Uncut Spirit Gem"
+              },
+              "en": "Rescue Rafe in the Makeshift Prison"
+            }
+          ]
+        },
+        {
+          "id": "a5-12",
+          "area": "g5_13",
+          "kind": "boss",
+          "title": "Derrote Paulius, Protector of the Nine e siga para The Procession Hall",
+          "target": "g5_14"
+        },
+        {
+          "id": "a5-13",
+          "area": "g5_14",
+          "kind": "boss",
+          "title": "Derrote Nero, Pontifex of Utopia e siga para Noble Terraces",
+          "target": "g5_15"
+        },
+        {
+          "id": "a5-14",
+          "area": "g5_15",
+          "kind": "boss",
+          "title": "Atravesse Noble Terraces até Square of the Saviour",
+          "target": "g5_16"
+        },
+        {
+          "id": "a5-15",
+          "area": "g5_16",
+          "kind": "boss",
+          "title": "Derrote Lumerius, the Saviour",
+          "notes": [
+            "Luta em duas fases: priorize Lightning Resistance e Fire Resistance no cap e guarde o dodge roll para os slams no chão.",
+            "Fim do Ato 5. O Ato 6 entra no guia assim que os dados dele saírem."
+          ]
+        }
+      ]
     },
     {
       "act": 6,
