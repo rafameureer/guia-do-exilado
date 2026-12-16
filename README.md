@@ -49,6 +49,8 @@
 
 **Corro risco de ban?** O mesmo de qualquer overlay: uma ação por tecla, sem ler a tela e sem mexer na memória do jogo. Detalhes em [SEGURANCA.md](docs/SEGURANCA.md) e [PRIVACIDADE.md](docs/PRIVACIDADE.md).
 
+**Funciona no Linux?** Sim, com o jogo pela Steam (Proton). Veja [LINUX.md](docs/LINUX.md).
+
 **Vai ter para o PoE 1?** Sim, mas por enquanto o foco é o PoE 2.
 
 ## Apoie o projeto
@@ -64,6 +66,7 @@ Requisitos: Node.js 22+.
     npm install
     npm run dev     # app com recarga
     npm run dist    # gera instalador e portátil em release/
+    npm run dist:linux  # gera o AppImage e o .tar.gz em release/ (no Linux)
 
 ## Licença
 

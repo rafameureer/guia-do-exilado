@@ -3,6 +3,7 @@ const { BrowserWindow, screen, ipcMain } = require('electron');
 const { foregroundInfo, copyItemAfterRelease, cancelCopyAfterRelease, copyDeadline, COPY_WAIT_MS, isKeyDown } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
+const { warnCopyBlocked } = require('../app/xtest-portal.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { tr } = require('../app/lang.cjs');
 const { compareWidth, compareZoom, applyZoom } = require('./zoom.cjs');
@@ -46,7 +47,7 @@ function createCompareWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: process.platform === 'linux',
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
@@ -300,7 +301,10 @@ function startCompareCheck() {
     // Keys still held: the game may only copy when they are let go, so the wait goes on.
     if (compareState.pending) compareState.pending = { ...compareState.pending, until: copyDeadline(compareState.pending, accel) };
     if (!compareState.pending || Date.now() > compareState.pending.until) {
-      if (compareState.pending) dlog('comparar: o jogo não copiou o item a tempo');
+      if (compareState.pending) {
+        dlog('comparar: o jogo não copiou o item a tempo');
+        warnCopyBlocked();
+      }
       cancelCopyAfterRelease(compareState.copyId ?? -1);
       clearInterval(comparePoll);
       comparePoll = null;

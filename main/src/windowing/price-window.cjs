@@ -4,6 +4,7 @@ const { modifiersOf, foregroundInfo, foregroundHandle, copyItemForPrice, copyIte
 const shared = require('../app/shared.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
+const { warnCopyBlocked } = require('../app/xtest-portal.cjs');
 const { priceWidth, applyZoom, priceZoom } = require('./zoom.cjs');
 const clipboardWatch = require('../shortcuts/clipboard-watch.cjs');
 const clipRestore = require('../shortcuts/clip-restore.cjs');
@@ -33,7 +34,7 @@ function createPriceWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: process.platform === 'linux',
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
@@ -233,7 +234,10 @@ function startPriceCheck(locked) {
     // Keys still held: the game may only copy when they are let go, so the wait goes on.
     if (priceState.pending) priceState.pending = { ...priceState.pending, until: copyDeadline(priceState.pending, accel || '') };
     if (!priceState.pending || Date.now() > priceState.pending.until) {
-      if (priceState.pending) dlog('preço: o jogo não copiou o item a tempo', { locked: priceState.pending.locked });
+      if (priceState.pending) {
+        dlog('preço: o jogo não copiou o item a tempo', { locked: priceState.pending.locked });
+        warnCopyBlocked();
+      }
       cancelCopyAfterRelease(priceState.copyId ?? -1);
       clearInterval(pricePoll);
       pricePoll = null;

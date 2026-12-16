@@ -11,6 +11,27 @@ const { looksLikeItem } = require('../app/item-text.cjs');
 const overlays = require('./overlays.cjs');
 
 const itemState = { visible: false, anchor: { x: 0, y: 0 }, shownAt: 0, height: 300 };
+// Linux has no forwarded mouse moves: the card takes the mouse only while the cursor is over it (as the HUD does).
+const FORWARD = process.platform !== 'linux';
+const HIT_MS = 30;
+let hitTimer = null;
+let itemHit = false;
+
+function itemHitTick() {
+  if (!shared.itemWin || shared.itemWin.isDestroyed() || !itemState.visible) return stopItemHit();
+  const p = screen.getCursorScreenPoint();
+  const b = shared.itemWin.getBounds();
+  const inside = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
+  if (inside === itemHit) return;
+  itemHit = inside;
+  shared.itemWin.setIgnoreMouseEvents(!inside);
+}
+
+function stopItemHit() {
+  if (hitTimer) clearInterval(hitTimer);
+  hitTimer = null;
+  itemHit = false;
+}
 
 function createItemWindow() {
   shared.itemWin = new BrowserWindow({
@@ -20,7 +41,7 @@ function createItemWindow() {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false,
+    focusable: process.platform === 'linux',
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
@@ -106,13 +127,15 @@ function doShowItem(text) {
   itemState.visible = true;
   overlays.send(shared.itemWin, 'item:show', text);
   placeItemWindow();
-  shared.itemWin.setIgnoreMouseEvents(true, { forward: true });
+  if (FORWARD) shared.itemWin.setIgnoreMouseEvents(true, { forward: true });
+  else if (!hitTimer) hitTimer = setInterval(itemHitTick, HIT_MS);
   shared.itemWin.showInactive();
 }
 
 function hideItem() {
   if (!shared.itemWin || !itemState.visible) return;
   itemState.visible = false;
+  stopItemHit();
   shared.itemWin.setIgnoreMouseEvents(true);
   shared.itemWin.hide();
 }
@@ -127,7 +150,7 @@ function registerItemIpc() {
   ipcMain.on('item:craft', (_e, text) => openCraftOfExile(String(text ?? '')));
   ipcMain.on('item:simulator', (_e, text) => openInSimulator(String(text ?? '')));
   ipcMain.on('item:interactive', (_e, on) => {
-    if (shared.itemWin && itemState.visible) shared.itemWin.setIgnoreMouseEvents(!on, { forward: true });
+    if (FORWARD && shared.itemWin && itemState.visible) shared.itemWin.setIgnoreMouseEvents(!on, { forward: true });
   });
 }
 

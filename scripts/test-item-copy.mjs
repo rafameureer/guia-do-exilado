@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+// win32.cjs hands over to linux.cjs on Linux; this test is about the Windows keyboard wherever it runs.
+Object.defineProperty(process, 'platform', { value: 'win32' });
 const kb = { down: new Set(), sent: [] };
 const fakeKoffi = {
   load: () => ({

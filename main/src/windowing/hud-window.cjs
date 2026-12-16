@@ -47,7 +47,7 @@ function createHudWindow() {
     transparent: true,
     resizable: false,
     movable: true,
-    focusable: false, // clicking the HUD does not take focus from the game
+    focusable: process.platform === 'linux', // clicking the HUD does not take focus from the game
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

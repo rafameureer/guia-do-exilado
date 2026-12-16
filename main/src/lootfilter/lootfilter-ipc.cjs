@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { foregroundInfo, focusGameWindow } = require('../app/win32.cjs');
+const { knownLinuxLibraries } = require('../host-files/poe-paths.cjs');
 const chat = require('../shortcuts/chat.cjs');
 const mainWindow = require('../windowing/main-window.cjs');
 const overlays = require('../windowing/overlays.cjs');
@@ -33,7 +34,9 @@ let lastUpdateSent = null;
 function gameDir() {
   const saved = lfStore.getData().gameDir;
   if (saved && fs.existsSync(saved)) return saved;
-  return paths.findGameDir(paths.gameDirCandidates(app.getPath('documents')));
+  const candidates = paths.gameDirCandidates(app.getPath('documents'));
+  if (process.platform === 'linux') candidates.push(...paths.linuxCandidates(knownLinuxLibraries()));
+  return paths.findGameDir(candidates);
 }
 
 // By file first (`#name:` changed on the site), else by name (downloaded again under another file).

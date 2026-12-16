@@ -45,7 +45,7 @@ function createWidgetWindow(kind) {
     frame: false,
     transparent: true,
     resizable: false,
-    focusable: false, // clicking the widget does not take focus from the game
+    focusable: process.platform === 'linux', // clicking the widget does not take focus from the game
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,

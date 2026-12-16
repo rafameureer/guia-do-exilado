@@ -7,6 +7,8 @@ const crypto = require('node:crypto');
 // No spaces on purpose (`/itemfilter GuiaDoExilado`).
 const LOCAL_NAME = 'GuiaDoExilado';
 const GAME_FOLDER = path.join('My Games', 'Path of Exile 2');
+// Proton keeps the game's Windows profile in compatdata/<Steam app id>.
+const POE2_STEAM_APP_ID = '2694490';
 const HEADER_LINES = 30;
 const MAX_FILTER_BYTES = 5 * 1024 * 1024;
 // NeverSink writes the strictness and style chosen on FilterBlade as `# TYPE:  2-SEMI-STRICT` and `# STYLE:  DEFAULT`.
@@ -42,6 +44,14 @@ function gameDirCandidates(documentsDir, env = process.env) {
     .filter(Boolean)
     .map((r) => path.join(r, GAME_FOLDER))
     .filter((p) => (seen.has(p.toLowerCase()) ? false : seen.add(p.toLowerCase())));
+}
+
+/** Where the game writes its folder under Proton, for each Steam library on Linux. */
+function linuxCandidates(libraries) {
+  return libraries.flatMap((lib) => {
+    const user = path.join(lib, 'steamapps', 'compatdata', POE2_STEAM_APP_ID, 'pfx', 'drive_c', 'users', 'steamuser');
+    return [path.join(user, 'Documents', GAME_FOLDER), path.join(user, 'My Documents', GAME_FOLDER)];
+  });
 }
 
 const isDir = (p) => {
@@ -115,6 +125,7 @@ Object.assign(exports, {
   LOCAL_NAME,
   readHeader,
   gameDirCandidates,
+  linuxCandidates,
   findGameDir,
   listOnlineFilters,
   localFilterPath,

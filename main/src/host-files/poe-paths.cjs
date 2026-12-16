@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const LOG_NAMES = ['LatestClient.txt', 'Client.txt', 'KakaoClient.txt'];
@@ -67,6 +68,38 @@ function folderList(libs, driveList) {
   return [...new Set(folders)];
 }
 
+/** Where the Steam client keeps its own library on Linux: native, Flatpak and Snap installs. */
+function linuxSteamRoots(homeDir = os.homedir()) {
+  return [
+    path.join(homeDir, '.local', 'share', 'Steam'),
+    path.join(homeDir, '.steam', 'steam'),
+    path.join(homeDir, '.steam', 'root'),
+    path.join(homeDir, '.var', 'app', 'com.valvesoftware.Steam', '.local', 'share', 'Steam'),
+    path.join(homeDir, '.var', 'app', 'com.valvesoftware.Steam', 'data', 'Steam'),
+    path.join(homeDir, 'snap', 'steam', 'common', '.local', 'share', 'Steam'),
+  ];
+}
+
+async function linuxSteamLibraries(homeDir = os.homedir()) {
+  const found = await Promise.all(
+    linuxSteamRoots(homeDir).map(async (root) => {
+      const roots = [];
+      if (await exists(path.join(root, 'steamapps'))) roots.push(root);
+      const text = await withTimeout(fs.promises.readFile(path.join(root, 'steamapps', 'libraryfolders.vdf'), 'utf8'), null);
+      if (text) for (const m of text.matchAll(/"path"\s+"([^"]+)"/g)) roots.push(m[1]);
+      return roots;
+    }),
+  );
+  // ~/.steam/steam and ~/.steam/root are usually symlinks to ~/.local/share/Steam.
+  const real = await Promise.all(found.flat().map((p) => withTimeout(fs.promises.realpath(p), path.resolve(p))));
+  return [...new Set(real)];
+}
+
+/** Install folders on Linux: Path of Exile 2 inside each Steam library (Proton). */
+async function linuxGameFolders(homeDir = os.homedir()) {
+  return (await linuxSteamLibraries(homeDir)).map((lib) => path.join(lib, 'steamapps', 'common', 'Path of Exile 2'));
+}
+
 let foldersCache = { at: 0, list: [] };
 let foldersScan = null;
 
@@ -76,8 +109,13 @@ function gameFolders() {
   if (fresh) return Promise.resolve(foldersCache.list);
   foldersScan ??= (async () => {
     sawTimeout = false;
-    const driveList = await drives();
-    const list = folderList(await steamLibraries(driveList), driveList);
+    let list;
+    if (process.platform === 'linux') {
+      list = await linuxGameFolders();
+    } else {
+      const driveList = await drives();
+      list = folderList(await steamLibraries(driveList), driveList);
+    }
     const ttl = sawTimeout ? RETRY_AFTER_TIMEOUT_MS : FOLDERS_TTL_MS;
     foldersCache = { at: Date.now() - (FOLDERS_TTL_MS - ttl), list };
     return foldersCache.list;
@@ -123,4 +161,13 @@ async function findClientLogs(folders) {
   return rankClientLogs(found);
 }
 
-module.exports = { findClientLogs, rankClientLogs, gameFolders };
+/**
+ * Steam libraries behind the last Linux scan, for callers that cannot wait for one; starts a rescan when stale.
+ * Each Linux folder is <library>/steamapps/common/Path of Exile 2.
+ */
+function knownLinuxLibraries() {
+  void gameFolders();
+  return foldersCache.list.map((folder) => path.resolve(folder, '..', '..', '..'));
+}
+
+module.exports = { findClientLogs, rankClientLogs, gameFolders, linuxSteamRoots, linuxSteamLibraries, linuxGameFolders, knownLinuxLibraries };

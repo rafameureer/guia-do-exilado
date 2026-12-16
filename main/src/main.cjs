@@ -2,6 +2,22 @@
 // Anti-cheat: reads only Client.txt and the foreground window; no memory reads, injection or screen capture.
 // Keys and clipboard reads only come from ONE player action with PoE2 focused.
 const { app, protocol, globalShortcut } = require('electron');
+
+// Native Wayland ignores window positions and global shortcuts, and the game itself runs under XWayland.
+// Electron picks the platform before this file runs (an appended switch reaches only the child processes and
+// crashes the GPU one), so the process replaces itself with the switch on its real command line. A switch
+// already given on the command line wins.
+const ozone = process.platform === 'linux' ? process.env.GDE_OZONE_PLATFORM || (process.env.DISPLAY ? 'x11' : '') : '';
+const ozoneGiven = process.argv.some((a) => a.startsWith('--ozone-platform='));
+if (ozone && !ozoneGiven && app.commandLine.getSwitchValue('ozone-platform') !== ozone && typeof process.execve === 'function') {
+  try {
+    // Same pid, nothing left waiting, and an AppImage keeps its mount.
+    process.execve(process.execPath, [process.execPath, ...process.argv.slice(1), '--ozone-platform=' + ozone], process.env);
+  } catch {
+    /* stays on the platform Electron picked */
+  }
+}
+
 // First: every IPC channel registered after this only answers the app's own pages.
 require('./app/ipc-guard.cjs').install();
 const path = require('node:path');
