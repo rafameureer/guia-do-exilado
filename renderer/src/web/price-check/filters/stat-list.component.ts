@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ConfigService } from '../../background/config.service';
 import { IconsService } from '../../background/icons.service';
-import { TPipe } from '../../i18n/i18n';
+import { I18n, TPipe } from '../../i18n/i18n';
 import { GameTextService } from '../game-text.service';
 import { PriceCheckState } from '../price-check.state';
 import { PriceService } from '../trade/price.service';
+import { displayScore } from './smart-filters';
 import type { StatFilter } from './interfaces';
 import { NumFieldComponent } from './num-field.component';
 
@@ -16,6 +17,18 @@ import { NumFieldComponent } from './num-field.component';
   styleUrl: './stat-list.component.scss',
 })
 export class StatListComponent {
+  protected readonly displayScore = displayScore;
+  private i18n = inject(I18n);
+
+  protected explain(s: StatFilter): string {
+    const d = s.breakdown;
+    if (!d) return this.i18n.t('price.unranked');
+    const label = d.side ? this.i18n.t(d.side === 'prefix' ? 'price.prefix' : 'price.suffix') : '';
+    const name = [label, d.name || d.family].filter(Boolean).join(' · ');
+    return [name, this.i18n.t('price.scoreDetails', {
+      tier: d.tier.toFixed(2), tags: d.tags.toFixed(2), roll: d.roll.toFixed(2), bonus: d.bonus.toFixed(2)
+    }), this.i18n.t('price.scoreHint')].filter(Boolean).join('\n');
+  }
   protected state = inject(PriceCheckState);
   protected svc = inject(PriceService);
   protected game = inject(GameTextService);

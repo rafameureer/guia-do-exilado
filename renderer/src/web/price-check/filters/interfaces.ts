@@ -2,7 +2,25 @@ export type Listing = 'securable' | 'available' | 'online' | 'any';
 
 type StatKind = 'stat' | 'prop' | 'map';
 
+export interface AffixSource {
+  id: number;
+  keys: string[];
+  name?: string;
+  side?: 'prefix' | 'suffix';
+  tier?: number;
+  tags?: string[];
+  roll?: number;
+}
+
 export interface StatFilter {
+  // A single line may combine several affixes. An affix may also span several lines.
+  affixes?: AffixSource[];
+  sourceIds?: number[];
+  weights?: string[];
+  sourceKeys?: string[];
+  score?: number;
+  breakdown?: { tier:number; tags:number; roll:number; bonus:number; family?:string; side?:'prefix'|'suffix'; name?:string };
+  tags?: string[];
   key: string;
   kind: StatKind;
   tradeId: string;
@@ -108,6 +126,7 @@ export type PricePreset = 'pseudo' | 'base';
 type PriceMode = 'bulk' | 'search' | 'unsupported';
 
 export interface PricePlan {
+  smartComparison?: boolean;
   mode: PriceMode;
   title: string;
   subtitle: string;

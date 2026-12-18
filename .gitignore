@@ -48,6 +48,7 @@ Thumbs.db
 # Generated from content/ by dataParser/build-content.mjs
 /renderer/public/data/builds.json
 /renderer/src/web/guides/guides.generated.ts
+/renderer/src/web/price-check/filters/tiers.generated.ts
 
 # Electron
 /release

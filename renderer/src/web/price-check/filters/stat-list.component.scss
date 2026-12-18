@@ -175,6 +175,18 @@
   white-space: nowrap;
 }
 
+.sr .r1 .score {
+  flex: none;
+  margin-left: auto;
+  padding-left: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #c9bba6;
+}
+.sr .r1 .score.strong {
+  color: #ffd576;
+  font-weight: 700;
+}
 .sr .r1 .tier {
   margin-left: 5px;
   border-radius: 3px;

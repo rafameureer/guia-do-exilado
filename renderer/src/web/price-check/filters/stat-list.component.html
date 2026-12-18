@@ -22,6 +22,9 @@
                   }
                 }
               </span>
+              @if (s.score != null) {
+                <span class="score" [class.strong]="s.score >= 3" [title]="explain(s)">{{ displayScore(s.score) }}</span>
+              }
               @if (s.tier != null) {
                 <span class="tier" [class]="'t-' + (s.tier > 3 ? 'low' : s.tier)">T{{ s.tier }}</span>
               }

@@ -70,14 +70,24 @@ function increasedFor(item: ParsedItem, kind: 'ar' | 'ev' | 'es' | 'pdps'): numb
   return sum;
 }
 
-// base = total / (1 + (quality + % increased)); new = base * (1 + (new + % increased)).
+// Quality is applied separately to the lower and upper hit before calculating DPS.
+function physicalDps(item: ParsedItem, ratio: number, original: number): number {
+  const damage = item.properties?.find(p => p.label === 'Physical Damage')?.value.match(/(\d+)\s*[-–]\s*(\d+)/);
+  const aps = num(item.properties?.find(p => p.label === 'Attacks per Second')?.value);
+  if (!damage || !aps || ratio === 1) return original * ratio;
+  return (Math.floor(+damage[1] * ratio) + Math.floor(+damage[2] * ratio)) * aps / 2;
+}
+
 export function applyQuality(plan: PricePlan, item: ParsedItem, quality: number | null, range: number): PricePlan {
   const oldQ = item.quality ?? 0;
   const newQ = quality ?? oldQ;
   const stats = plan.stats.map((s) => {
     if (s.kind !== 'prop' || !s.propKey || s.orig === undefined || !['ar', 'ev', 'es', 'pdps'].includes(s.propKey)) return s;
-    const inc = increasedFor(item, s.propKey as 'ar' | 'ev' | 'es' | 'pdps');
-    const v = s.orig * ((100 + newQ + inc) / (100 + oldQ + inc));
+    const ratio = (100 + newQ) / (100 + oldQ);
+    const inc = s.propKey === 'pdps' && !plan.smartComparison ? increasedFor(item, 'pdps') : 0;
+    const v = s.propKey !== 'pdps' ? Math.floor(s.orig * ratio)
+      : plan.smartComparison ? physicalDps(item, ratio, s.orig)
+      : s.orig * ((100 + newQ + inc) / (100 + oldQ + inc));
     const r = withRange(v, range);
     const label = s.text.split(':')[0];
     const shown = s.propKey === 'pdps' ? v.toFixed(1) : String(Math.round(v));

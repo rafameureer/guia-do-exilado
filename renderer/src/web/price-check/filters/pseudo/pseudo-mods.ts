@@ -75,7 +75,7 @@ export function pseudoFilters(stats: StatFilter[], range: number): StatFilter[] 
   const out: StatFilter[] = [];
   const push = (id: string, text: string, v: number, enabled: boolean, from: StatFilter[]) => {
     const r = withRange(v, range);
-    out.push({ key: id, kind: 'stat', tradeId: id, tag: 'pseudo', text, value: v, enabled, min: r.min, max: r.max });
+    out.push({ key: id, kind: 'stat', tradeId: id, tag: 'pseudo', text, value: v, enabled, sourceKeys: enabled || id === PSEUDO.mana ? from.map(s => s.key) : undefined, min: r.min, max: r.max });
     if (enabled) for (const x of from) x.hidden = true; // an unchecked pseudo does not hide the original mods
   };
   if (sum.ele > 0) push(PSEUDO.ele, `+${sum.ele}% total Elemental Resistance`, sum.ele, true, src.ele);

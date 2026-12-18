@@ -23,6 +23,507 @@ const byName = (n) => fixtureText(fixtures, n);
 const EXACT = 0;
 const BROAD = 10;
 
+const { suggestFilters: rank, displayScore } = await import('../renderer/src/web/price-check/filters/smart-filters.ts');
+const { priceTiers } = await import('../dataParser/price-tiers.mjs');
+const tiers = priceTiers();
+const suggestFilters = (plan,range) => rank(plan,range,tiers);
+const { estimatePrice } = await import('../renderer/src/web/price-check/trade/estimate.ts');
+
+{
+  function stat(key, value, tier) {
+    return {
+      key,
+      value,
+      tier,
+      kind: 'stat',
+      tag: 'explicit',
+      tradeId: 'explicit.' + key,
+      min: Math.floor(value * 0.9),
+      max: null,
+      enabled: false,
+    };
+  }
+  function prop(propKey, value) {
+    return {
+      key: 'prop:' + propKey,
+      kind: 'prop',
+      tag: 'property',
+      propKey,
+      value,
+      min: value * 0.9,
+      max: null,
+      enabled: true,
+    };
+  }
+  function plan(stats, category = 'accessory.ring') {
+    const filters = {
+      rarity: {},
+      ilvl: {},
+      quality: {},
+      sockets: {},
+      reqLevel: {},
+      gemLevel: {},
+      gemSockets: {},
+      tier: {},
+      mirrored: 'any',
+    };
+    return {
+      category,
+      mode: 'search',
+      preset: 'pseudo',
+      rarity: 'Rare',
+      filters,
+      stats: [...pseudoFilters(stats, 10), ...stats],
+    };
+  }
+  const active = (p) =>
+    buildSearchQuery(p, 'securable', '').query.stats[0].filters.filter((x) => !x.disabled);
+  const keys = (p) =>
+    Array.from(
+      p.stats.filter((x) => x.enabled),
+      (x) => x.key,
+    );
+
+  const rolled = (key, value, tier, lo, hi) => ({ ...stat(key, value, tier), lo, hi });
+  const score = (p, key) => Number(displayScore(p.stats.find((r) => r.key === key).score));
+
+  test('filtros inteligentes: defesa, vida, atributos e resistências sem duplicar mods', () => {
+    const ele = 'pseudo.pseudo_total_elemental_resistance';
+    const helm = plan(
+      [
+        stat('# to maximum life', 158, 3),
+        stat('# to strength', 24, 4),
+        stat('# to intelligence', 26, 4),
+        stat('#% to cold resistance', 35, 3),
+        { ...prop('ar', 728), orig: 728, text: 'Armour: 728' },
+        stat('# to armour', 173, 2),
+        stat('#% increased armour', 33, 2),
+      ],
+      'armour.helmet',
+    );
+    const helmet = suggestFilters(applyQuality(helm, { quality: 0, mods: [] }, 20, 10), 10);
+    assert.equal(helmet.stats.find((r) => r.propKey === 'ar').value, 873);
+    assert.equal(
+      applyQuality(helmet, { quality: 0, mods: [] }, null, 10).stats.find((r) => r.propKey === 'ar')
+        .value,
+      728,
+    );
+    assert.deepEqual(
+      Object.fromEntries(helmet.stats.filter((r) => r.enabled).map((r) => [r.key, r.value])),
+      {
+        'pseudo.pseudo_total_attributes': 50,
+        'pseudo.pseudo_total_life': 206,
+        [ele]: 35,
+        'prop:ar': 873,
+      },
+    );
+    assert.equal(active(helmet).length, 3);
+    assert.equal(active(helmet).find((r) => r.id.endsWith('total_attributes')).value.min, 45);
+
+    assert.equal(suggestFilters({ ...helm, rarity: 'Unique' }, 10), null);
+    assert.equal(suggestFilters({ ...helm, preset: 'base' }, 10), null);
+    assert.equal(suggestFilters({ ...helm, statsIgnored: true }, 10), null);
+  });
+  test('aljava: duas somas independentes e filtros editáveis', () => {
+    const attack = (name, id, lo, hi, tier) => ({
+      ...stat('adds # to # ' + name + ' damage to attacks', (lo + hi) / 2, tier),
+      tradeId: 'explicit.stat_' + id,
+    });
+    const quiver = plan(
+      [
+        rolled('# to dexterity', 25, 3, 25, 27),
+        stat('#% increased magnitude of poison you inflict', 21),
+        attack('physical', 3032590688, 10, 13, 4),
+        attack('fire', 1573130764, 23, 35, 1),
+        attack('cold', 4067062424, 13, 20, 3),
+        rolled('#% increased critical hit chance for attacks', 29, 3, 25, 29),
+        rolled('bow attacks have #% surpassing chance to fire an additional projectile', 36, 2, 25, 40),
+      ],
+      'armour.quiver',
+    );
+    quiver.filters.ilvl.min = 79;
+    const q = suggestFilters(quiver, 10);
+    const weighted = (p) =>
+      buildSearchQuery(p, 'online', '').query.stats.filter((g) => g.type.startsWith('weight'));
+    assert.equal(keys(q).length, 4);
+    assert.equal(score(q, 'bow attacks have #% surpassing chance to fire an additional projectile'), 4.4);
+    assert.equal(score(q, '#% increased critical hit chance for attacks'), 5.1);
+    assert.equal(score(q, 'pseudo.pseudo_total_attributes'), 1.5);
+    assert.equal(active(q).length, 2);
+    assert(keys(q).some((k) => k.includes('critical')));
+    assert(keys(q).some((k) => k.includes('projectile')));
+    assert.equal(q.stats.find((r) => r.key.endsWith('total_attributes')).value, 25);
+    assert.deepEqual(
+      Array.from(
+        q.stats.filter((r) => r.weights),
+        (r) => r.value,
+      ),
+      [11.5, 45.5],
+    );
+    assert.deepEqual(
+      Array.from(weighted(q), (g) => g.type),
+      ['weight', 'weight2'],
+    );
+    assert.deepEqual(
+      Array.from(weighted(q), (g) => g.value.min),
+      [10.35, 40.95],
+    );
+    assert(weighted(q)[1].filters.some((r) => r.id === 'explicit.stat_1754445556'));
+    assert(!JSON.stringify(buildSearchQuery(q, 'online', '')).includes('pseudo_adds'));
+    assert.deepEqual(
+      Array.from(weighted(applyRange(suggestFilters(quiver, 10), 0)), (g) => g.value.min),
+      [11.5, 45.5],
+    );
+    q.stats.find((r) => r.weights).enabled = false;
+    assert.equal(weighted(q).length, 1);
+    assert.equal(weighted(q)[0].type, 'weight');
+    const mixed = suggestFilters(
+      plan(
+        [attack('physical', 3032590688, 10, 13, 4), attack('chaos', 674553446, 4, 6, 3)],
+        'armour.quiver',
+      ),
+      10,
+    );
+    assert.equal(weighted(mixed).length, 1);
+    assert.equal(mixed.stats.find((r) => r.weights).value, 16.5);
+    assert.equal(weighted(quiver).length, 0);
+  });
+  const implicit = (key, value) => ({ ...stat(key, value), tag: 'implicit' });
+  const atLevel = (p, level) => {
+    p.filters.ilvl.min = level;
+    return p;
+  };
+
+
+  test('amuleto: só raridade supera o corte, sem preencher as quatro vagas', () => {
+    const p = atLevel(
+      plan(
+        [
+          implicit('#% increased mana regeneration rate', 24),
+          rolled('# to maximum energy shield', 75, 2, 71, 79),
+          rolled('#% increased evasion rating', 11, 7, 10, 14),
+          rolled('#% increased maximum life', 6, 2, 5, 6),
+          rolled('# to intelligence', 31, 1, 31, 33),
+          rolled('#% to fire resistance', 26, 4, 26, 30),
+          rolled('#% increased rarity of items found', 18, 1, 15, 18),
+        ],
+        'accessory.amulet',
+      ),
+      80,
+    );
+    const rated = suggestFilters(p, 10);
+    assert.deepEqual(keys(rated), ['#% increased rarity of items found']);
+    assert.equal(score(rated, '# to maximum energy shield'), 2.6);
+    assert.equal(score(rated, '#% increased evasion rating'), 0.4);
+    assert.equal(score(rated, '#% increased maximum life'), 1.8);
+    assert.equal(score(rated, 'pseudo.pseudo_total_attributes'), 2.8);
+    assert.equal(score(rated, 'pseudo.pseudo_total_elemental_resistance'), 2.9);
+    assert.equal(score(rated, '#% increased rarity of items found'), 4.5);
+    assert.equal(score(rated, '#% increased mana regeneration rate'), 0);
+  });
+
+  test('arco: DPS, precisão e roubo de mana, sem o projétil implícito', () => {
+    // Reconstructed bounds, not an original clipboard export.
+    const item = {
+      quality: 0,
+      mods: [],
+      properties: [
+        { label: 'Physical Damage', value: '64-144' },
+        { label: 'Attacks per Second', value: '1.15' },
+      ],
+    };
+    const p = atLevel(
+      plan(
+        [
+          ...propertyFilters(item, 10),
+          implicit('bow attacks have #% surpassing chance to fire an additional projectile', 50),
+          rolled('# to accuracy rating', 214, 5, 168, 236),
+          rolled('#% increased physical damage', 87, 5, 85, 109),
+          rolled('leeches #% of physical damage as mana', 7.31, 2, 7, 7.9),
+          stat('#% increased attribute requirements', -25, 3),
+          rolled('# to dexterity', 31, 1, 31, 33),
+        ],
+        'weapon.bow',
+      ),
+      80,
+    );
+    const rated = applyQuality(suggestFilters(p, 10), item, 20, 10);
+    assert.deepEqual(keys(rated), [
+      'prop:pdps',
+      '# to accuracy rating',
+      'leeches #% of physical damage as mana',
+    ]);
+    assert.equal(rated.stats.find((r) => r.propKey === 'pdps').value.toFixed(1), '142.6');
+    assert.equal(score(rated, 'leeches #% of physical damage as mana'), 3.9);
+    assert.equal(score(rated, 'pseudo.pseudo_total_attributes'), 2);
+    assert.equal(score(rated, 'prop:pdps'), 4.9);
+    assert.equal(score(rated, '# to accuracy rating') >= 3, true);
+  });
+
+  test('aljava: vida por inimigo morto e velocidade T1 contam, crítico implícito não', () => {
+    const p = plan(
+      [
+        implicit('#% increased critical hit chance', 20),
+        rolled('#% increased attack speed', 14, 1, 14, 16),
+        rolled('gain # life per enemy killed', 44, 1, 41, 53),
+        {
+          ...stat('adds # to # fire damage to attacks', 48.5, 1),
+          tradeId: 'explicit.stat_1573130764',
+        },
+      ],
+      'armour.quiver',
+    );
+    const rated = suggestFilters(p, 10);
+    assert.deepEqual(keys(rated), [
+      'pseudo.pseudo_adds_elemental_damage_to_attacks',
+      '#% increased attack speed',
+      'gain # life per enemy killed',
+    ]);
+    assert.equal(score(rated, 'gain # life per enemy killed'), 4.1);
+    assert(rated.stats.every((r) => Number.isFinite(r.score)));
+  });
+
+  test('mesmo texto de raridade distingue prefixo e sufixo e explica a pontuação', () => {
+    const key = '#% increased rarity of items found';
+    for (const [side, name, family] of [
+      ['prefix', "Hoarder's", 'ItemFoundRarityIncreasePrefix'],
+      ['suffix', 'of Archaeology', 'ItemFoundRarityIncrease'],
+    ]) {
+      const affix = { id: 1, side, name, keys: [key], tier: 1, roll: 1 };
+      const result = suggestFilters(
+        plan([{ ...stat(key, 18, 1), affixes: [affix] }], 'accessory.amulet'),
+        10,
+      ).stats[0];
+      assert.equal(result.breakdown.family, family);
+      assert.equal(result.breakdown.side, side);
+      const { tier, tags, roll, bonus } = result.breakdown;
+      assert.equal(result.score, tier + tags + roll + bonus);
+      assert.equal(result.score, 4.5);
+    }
+  });
+  test('seleção estável em empate, no máximo duas somas e apenas explícitos', () => {
+    const rows = Array.from({ length: 6 }, (_, i) => ({
+      ...stat('fixture' + i, 15, 1),
+      tags: ['damage'],
+      weights: i < 3 ? ['explicit.test'] : undefined,
+    }));
+    const result = suggestFilters(
+      plan([...rows, { ...rows[0], tag: 'crafted', key: 'crafted' }], 'weapon.bow'),
+      10,
+    );
+    assert.deepEqual(keys(result), ['fixture0', 'fixture1', 'fixture3', 'fixture4']);
+    assert.equal(result.stats.at(-1).score, 0);
+  });
+
+  test('estimativa local: descarta preços extremos, agrupa vendedores e aceita uma referência', () => {
+    const estimate = (...prices) =>
+      estimatePrice(
+        prices.map((div, i) => ({ div, account: String(i) })),
+        40,
+      );
+    assert.equal(estimate(null, 0), null);
+    assert.equal(estimate(1).level, 'low');
+    assert.equal(estimate(1, 3).mid, 2);
+    assert.equal(estimate(0.01, 9, 10, 10, 11, 500).n, 4);
+    assert.equal(
+      estimatePrice(
+        [
+          { account: 'a', div: 2 },
+          { account: 'a', div: 4 },
+        ],
+        3,
+      ).n,
+      1,
+    );
+    const magic = {
+      ...plan(
+        [stat('# to level of all spell skills', 4), stat('#% increased light radius', 50, 1)],
+        'weapon.wand',
+      ),
+      rarity: 'Magic',
+    };
+    assert.deepEqual(keys(suggestFilters(magic, 10)), ['# to level of all spell skills']);
+  });
+}
+
+const { comparableStats, distanceToItem } =
+  await import('../renderer/src/web/price-check/trade/comparable.ts');
+const { toTip } = await import('../renderer/src/web/price-check/trade/price-tip.ts');
+const entries = (type, templates) => ({
+  id: type,
+  entries: templates.map((text, i) => ({ text, id: type + '.stat_' + (i + 1) })),
+});
+const testData = await makePriceData({
+  items: [],
+  static: [],
+  stats: [
+    entries('explicit', [
+      '+# to maximum Mana',
+      '+# to Intelligence',
+      '#% increased Movement Speed',
+      '+#% to Cold Resistance',
+      '+# to Evasion Rating',
+      '+# to maximum Energy Shield',
+      '#% increased Physical Damage',
+      'Leeches #% of Physical Damage as Life',
+      '#% reduced Freeze Duration on you',
+    ]),
+    entries('implicit', ['#% increased Bolt Speed']),
+  ],
+});
+const prices = (...divs) => divs.map((div, i) => ({ div, account: 'seller' + i }));
+const evidence = (plan) => ({ plan, simplified: false, likelyFixed: false });
+
+test('Steelpoint Shoes: híbrido compartilha nota, mana e atributos ficam na busca', () => {
+  const raw = `Item Class: Boots
+Rarity: Rare
+Fixture
+Steelpoint Shoes
+--------
+Quality: +20% (augmented)
+Evasion Rating: 175 (augmented)
+Energy Shield: 54 (augmented)
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Mana" (Tier: 6) — Mana }
++36(35-54) to maximum Mana
+{ Suffix Modifier "Intelligence" (Tier: 1) — Attribute }
++33(31-33) to Intelligence
+{ Prefix Modifier "Speed" (Tier: 2) — Speed }
+30% increased Movement Speed
+{ Suffix Modifier "Cold" (Tier: 2) — Elemental, Cold, Resistance }
++38(36-40)% to Cold Resistance
+{ Prefix Modifier "Hybrid" (Tier: 2) — Evasion, Energy Shield }
++60(42-64) to Evasion Rating
++17(16-21) to maximum Energy Shield
+{ Suffix Modifier "Freeze" (Tier: 4) — Cold }
+41% reduced Freeze Duration on you`;
+  const item = parseItem(raw);
+  const plan = suggestFilters(buildPlan(item, testData, 10), 10);
+  const picked = plan.stats.filter((s) => s.enabled);
+  assert.deepEqual(
+    picked.map((s) => [s.key, s.value, displayScore(s.score)]),
+    [
+      ['pseudo.pseudo_total_attributes', 33, '3.3'],
+      ['pseudo.pseudo_total_elemental_resistance', 38, '3.8'],
+      ['pseudo.pseudo_total_mana', 102, '3.3'],
+      ['pseudo.pseudo_increased_movement_speed', 30, '5.0'],
+    ],
+  );
+  const defences = plan.stats.filter((s) => s.kind === 'prop');
+  assert.deepEqual(
+    defences.map((s) => displayScore(s.score)),
+    ['2.4', '2.4'],
+  );
+  assert.deepEqual(defences[0].sourceIds, defences[1].sourceIds);
+  assert(!buildSearchQuery(plan, 'securable').query.filters.equipment_filters);
+  const tip = toTip({
+    name: 'Fixture',
+    typeLine: 'Steelpoint Shoes',
+    explicitMods: [
+      '+36 to maximum Mana',
+      '+33 to Intelligence',
+      '30% increased Movement Speed',
+      '+38% to Cold Resistance',
+    ],
+  });
+  const comparable = comparableStats({ tip, quality: 20 }, item, plan, testData);
+  assert.equal(distanceToItem(plan.stats, comparable), 0);
+  const broad = estimatePrice(prices(...Array(10).fill(1)), 10000, evidence(plan));
+  assert.equal(broad.reason, 'broad');
+  assert.equal(broad.floor, 1);
+  assert.equal(broad.mid, null);
+  assert.equal(broad.level, 'low');
+});
+
+test('Flexed Crossbow: roubo de vida e DPS corrigido, sem velocidade implícita', () => {
+  const item = parseItem(`Item Class: Crossbows
+Rarity: Magic
+Flexed Crossbow
+--------
+Physical Damage: 112-224 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.60
+Reload Time: 0.85
+--------
+Item Level: 81
+--------
+{ Implicit Modifier }
+29(20-30)% increased Bolt Speed
+--------
+{ Prefix Modifier "Physical" (Tier: 3) — Damage, Physical, Attack }
+149(135-154)% increased Physical Damage
+{ Suffix Modifier "Life" (Tier: 1) — Life, Physical, Attack }
+Leeches 9.86(9-9.9)% of Physical Damage as Life`);
+  const plan = applyQuality(suggestFilters(buildPlan(item, testData, 10), 10), item, 20, 10);
+  assert.deepEqual(
+    plan.stats.filter((s) => s.enabled).map((s) => [s.key, displayScore(s.score)]),
+    [
+      ['prop:pdps', '5.8'],
+      ['leeches #% of physical damage as life', '5.2'],
+    ],
+  );
+  const q = buildSearchQuery(plan, 'securable').query;
+  assert.equal(q.filters.equipment_filters.filters.pdps.min, 289.4);
+  assert.equal(q.stats[0].filters.find((f) => !f.disabled).value.min, 8.87);
+  const tip = toTip({
+    typeLine: 'Flexed Crossbow',
+    properties: [
+      { name: 'Physical Damage', values: [['112-224', 1]] },
+      { name: 'Attacks per Second', values: [['1.60', 0]] },
+    ],
+    explicitMods: ['Leeches 9.86% of Physical Damage as Life'],
+  });
+  assert.equal(
+    distanceToItem(plan.stats, comparableStats({ tip, quality: 0 }, item, plan, testData)),
+    0,
+  );
+  const single = estimatePrice(prices(2), 1, evidence(plan));
+  assert.deepEqual([single.reason, single.floor, single.level], ['single', 2, 'low']);
+});
+
+test('estimativa: escolhe comparáveis por proximidade e separa piso e confiança', () => {
+  const plan = {
+    stats: [
+      { enabled: true, sourceIds: [0], score: 4 },
+      { enabled: true, sourceIds: [1], score: 3.2 },
+    ],
+  };
+  const offers = prices(...Array(10).fill(1), ...Array(10).fill(9)).map((r) => ({
+    ...r,
+    distance: r.div === 1 ? 0.5 : 0.02,
+  }));
+  const estimate = estimatePrice(
+    [
+      ...offers,
+      { div: 0.01, account: 'gone', gone: true },
+      { div: 0.05, account: 'mine', mine: true },
+    ],
+    20,
+    evidence(plan),
+  );
+  assert.deepEqual([estimate.floor, estimate.mid, estimate.level], [1, 9, 'mid']);
+  const close = offers.map(o => ({...o, div: 9, distance: 0.01}));
+  assert.equal(estimatePrice(close, 20, evidence(plan)).level, 'high');
+  assert.equal(estimatePrice(close, 20, evidence(plan)).n, 20);
+  assert.equal(estimatePrice(offers.slice(0, 10), 10, evidence(plan)).mid, null);
+  assert.equal(estimatePrice(offers, 20, { ...evidence(plan), simplified: true }).level, 'low');
+  assert.equal(estimatePrice(offers, 20, { ...evidence(plan), likelyFixed: true }).mid, null);
+  assert.equal(estimatePrice(offers, 20, evidence({ stats: plan.stats.slice(0, 1) })).level, 'low');
+  assert.equal(
+    estimatePrice(
+      [
+        { account: 'X', div: 4 },
+        { account: 'x', div: 1 },
+      ],
+      2,
+    ).floor,
+    1,
+  );
+  assert.equal(estimatePrice(prices(NaN, 0, null, Infinity), 4), null);
+});
+
 // Range sanity shared by every plan.
 function checkRanges(label, plan, range) {
   for (const s of plan.stats) {

@@ -74,7 +74,21 @@ export function buildSearchQuery(plan: PricePlan, listing: Listing, currencyOpti
   set('trade_filters', 'collapse', { option: 'true' });
 
   const list = (query['stats'] as { filters: unknown[] }[])[0].filters;
+  // The trade API has two separate weighted slots. Never send the UI-only pseudo IDs.
+  let weighted = 0;
   for (const s of plan.stats) {
+    if (s.weights) {
+      if (!s.enabled) continue;
+      const value: { min?: number; max?: number } = {};
+      if (s.min !== null) value.min = s.min;
+      if (s.max !== null) value.max = s.max;
+      (query['stats'] as unknown[]).push({
+        type: weighted++ === 0 ? 'weight' : 'weight2',
+        value,
+        filters: s.weights.map((id) => ({ id, value: { weight: 1 }, disabled: false })),
+      });
+      continue;
+    }
     if (!s.enabled) {
       if (withDisabled && s.kind === 'stat' && s.tradeId && !s.hidden) {
         const v: Record<string, number | string> = {};

@@ -1,19 +1,26 @@
 @if (estimate(); as est) {
   <div class="est2" [class]="'lv-' + est.level">
     <div class="eh">
-      <span class="rel-t">{{ 'price.estimate' | t }}</span>
+      <span class="rel-t">{{ (est.reason ? 'price.estimate.floor' : 'price.estimate') | t }}</span>
       <span class="ec">{{ 'price.conf.' + est.level | t }}</span>
     </div>
-    @let ev = svc.parts(est.mid);
+    @let ev = svc.parts(est.reason ? est.floor : est.mid);
     <div class="ev">
-      ≈ <b>{{ ev.n }}</b>
+      @if (!est.reason) { ≈ } <b>{{ ev.n }}</b>
       @if (svc.image(ev.id)) {
         <img [src]="svc.image(ev.id)" alt="" class="ico" [title]="ev.text" />
       }
       <span class="evn">{{ ev.id === 'divine' ? 'div' : svc.core() === 'exalted' ? 'ex' : 'c' }}</span>
     </div>
-    <div class="ei">{{ 'price.interval' | t }}: {{ svc.format(est.low) }} – {{ svc.format(est.high) }}</div>
+    @if (est.reason) {
+      <div class="ei">{{ 'price.estimate.' + est.reason | t }}</div>
+    } @else {
+      <div class="ei">{{ 'price.estimate.floor' | t }}: {{ svc.format(est.floor) }} · {{ 'price.estimate.sample' | t }}: {{ est.n }}</div>
+      <div class="ei">{{ 'price.interval' | t }}: {{ svc.format(est.low) }} – {{ svc.format(est.high) }}</div>
+    }
   </div>
+} @else if (stale()) {
+  <div class="est2"><div class="ei">{{ 'price.estimate.stale' | t }}</div></div>
 } @else if (loading()) {
   <div class="est2 loading" role="status">
     <div class="eh">

@@ -3,6 +3,10 @@ import { TPipe } from '../../i18n/i18n';
 import { PriceCheckState } from '../price-check.state';
 import { PriceService } from '../trade/price.service';
 
+import { comparableStats, distanceToItem } from '../trade/comparable';
+import { PriceDataService } from '../trade/price-data.service';
+import { estimatePrice } from '../trade/estimate';
+
 @Component({
   selector: 'app-price-estimate',
   imports: [TPipe],
@@ -11,28 +15,35 @@ import { PriceService } from '../trade/price.service';
   styleUrl: './price-estimate.component.scss',
 })
 export class PriceEstimateComponent {
+  private data = inject(PriceDataService);
   private state = inject(PriceCheckState);
   protected svc = inject(PriceService);
 
   // Computed only from listings the site already returned; no item data goes to third parties.
-  private readonly rare = computed(() => {
+  protected readonly eligible = computed(() => {
     const p = this.state.plan();
-    return !!p && p.mode === 'search' && p.rarity === 'Rare' && !p.unique;
+    return !!p && p.mode === 'search' && (p.rarity === 'Rare' || p.rarity === 'Magic') && !p.unique;
   });
   // The box shows "loading" while the first search runs, so the window does not grow when the price arrives.
-  protected readonly loading = computed(() => this.rare() && this.svc.busy() && !this.svc.listings().length);
+  protected readonly loading = computed(() => this.eligible() && this.svc.busy());
+  protected readonly stale = computed(() => this.eligible() && this.state.dirty());
 
   protected readonly estimate = computed(() => {
-    if (!this.rare()) return null;
-    const divs = this.svc
-      .listings()
-      .slice(0, 10)
-      .map((r) => r.div)
-      .filter((d): d is number => d !== null)
-      .sort((a, b) => a - b);
-    if (divs.length < 2) return null;
-    const mid = divs[Math.floor(divs.length / 2)];
-    const total = this.svc.total();
-    return { low: divs[0], mid, high: divs[divs.length - 1], n: divs.length, level: total >= 20 && divs.length >= 8 ? 'high' : total >= 5 ? 'mid' : 'low' };
+    const plan = this.state.plan();
+    const item = this.state.item();
+    if (!plan || !this.eligible() || this.stale() || this.loading() || this.svc.error())
+      return null;
+    const listings = this.svc.listings().map((row) => {
+      const distance =
+        item && plan.smartComparison
+          ? distanceToItem(plan.stats, comparableStats(row, item, plan, this.data))
+          : null;
+      return { account: row.account, div: row.div, mine: row.mine, gone: row.gone, distance };
+    });
+    return estimatePrice(listings, this.svc.total(), {
+      plan,
+      simplified: this.svc.simplified(),
+      likelyFixed: this.svc.likelyFixed(),
+    });
   });
 }

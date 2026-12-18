@@ -90,6 +90,22 @@
 
 <label class="set-row">
   <div class="set-label">
+    <span class="t">{{ 'set.price.smart' | t }}</span>
+    <span class="d">{{ 'set.price.smart.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().price.smartFilters" (change)="state.patchBool('price', 'smartFilters', $event)" /></div>
+</label>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'settings.itemInfoEnabled' | t }}</span>
+    <span class="d">{{ 'set.price.itemCopyHint' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().itemInfo.enabled" (change)="state.patchBool('itemInfo', 'enabled', $event)" /></div>
+</label>
+
+<label class="set-row">
+  <div class="set-label">
     <span class="t">{{ 'set.price.all' | t }}</span>
     <span class="d">{{ 'set.price.all.d' | t }}</span>
   </div>

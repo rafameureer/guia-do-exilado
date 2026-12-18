@@ -1,5 +1,6 @@
 // Usage: npm run content (the outputs are generated: edit content/, never them)
 import fs from 'node:fs';
+import { priceTiers } from './price-tiers.mjs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -153,6 +154,7 @@ export function buildContent({ write = true } = {}) {
       if (fs.existsSync(at(file)) && fs.readFileSync(at(file), 'utf8') === text) return;
       fs.writeFileSync(at(file), text);
     };
+    put('renderer/src/web/price-check/filters/tiers.generated.ts', 'import type { Tiers } from "./smart-filters";\nexport const TIERS: Tiers = ' + JSON.stringify(priceTiers()) + ';\n');
     const clean = builds.map(({ format: _format, order: _order, ...b }) => b);
     put('renderer/public/data/builds.json', JSON.stringify({ creators, builds: clean }, null, 1) + '\n');
     const list = (name, value) => `export const ${name}: Guide[] = ${JSON.stringify(value, null, 1)};\n`;
