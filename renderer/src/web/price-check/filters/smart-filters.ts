@@ -246,9 +246,10 @@ function scoreMod(row: StatFilter, kind: string, level: number, tiers: Tiers, so
   if (row.tag !== 'explicit') return { score: 0, breakdown: undefined };
   const key = row.key.toLowerCase();
   const hybrid = key.includes('\n');
-  const lookup = /surpassing chance to fire an additional/.test(key)
-    ? '#% surpassing chance to fire an additional arrow'
-    : key;
+  const lookup =
+    !tiers[kind]?.[key]?.length && /surpassing chance to fire an additional/.test(key)
+      ? '#% surpassing chance to fire an additional arrow'
+      : key;
   const family = resolveFamily(tiers[kind]?.[lookup] ?? [], source);
   const levels = family?.levels ?? [],
     fallback = family?.tags ?? [];

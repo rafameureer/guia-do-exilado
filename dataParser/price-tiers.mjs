@@ -32,6 +32,7 @@ export function priceTiers() {
         const key = m.en
           .toLowerCase()
           .replace(/\(\d+(?:\.\d+)?[—–-]\d+(?:\.\d+)?\)|\d+(?:\.\d+)?/g, '#')
+          .replace(/\+#/g, '#')
           .replace(/^\+/gm, '');
         const entries = (byText[key] ??= []);
         if (
