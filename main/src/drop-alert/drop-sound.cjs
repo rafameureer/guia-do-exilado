@@ -10,6 +10,13 @@ const MARKER_FREQS = [18450, 19650];
 const GUARD_FREQS = [17200, 19050, 20800];
 const TINK_FREQS = [1318.51, 2637.02, 3951.07]; // E6, E7, B7 chime
 
+// Native PoE 2 PlayAlertSound 6 (NeverSink Divine / Mirror / T0) acoustic fingerprint
+// calibrated from live Proton + FMOD + PipeWire capture:
+// deep 164 Hz resonant thump followed by a sustained (~600 ms) ultra-narrow 526 Hz (C5) bell.
+const BELL_FREQ = 526;
+const BELL_GUARDS = [460, 592];
+const BELL_ONSET_FREQ = 164;
+
 function buildWavHeader(dataBytes, sampleRate = SAMPLE_RATE) {
   const buf = Buffer.alloc(44);
   buf.write('RIFF', 0, 4, 'ascii');
@@ -66,15 +73,16 @@ function generateSignatureWav() {
   return Buffer.concat([buildWavHeader(pcm.length, SAMPLE_RATE), pcm]);
 }
 
-function goertzelPower(samples, offset, count, freq, sampleRate) {
-  const k = Math.round((count * freq) / sampleRate);
-  const omega = (2 * Math.PI * k) / count;
+function goertzelPower(samples, offset, count, freq, sampleRate, hann = false) {
+  const omega = (2 * Math.PI * freq) / sampleRate;
   const coeff = 2 * Math.cos(omega);
   let s0 = 0;
   let s1 = 0;
   let s2 = 0;
   for (let i = 0; i < count; i++) {
-    s0 = samples[offset + i] + coeff * s1 - s2;
+    let x = samples[offset + i];
+    if (hann) x *= 0.5 * (1 - Math.cos((2 * Math.PI * i) / (count - 1)));
+    s0 = x + coeff * s1 - s2;
     s2 = s1;
     s1 = s0;
   }
@@ -83,9 +91,11 @@ function goertzelPower(samples, offset, count, freq, sampleRate) {
 }
 
 /**
- * Real-time Goertzel dual-tone detector over streaming 16-bit LE mono PCM chunks.
- * Rejects silence, broadband noise, music, and single-tone sweeps by comparing both
- * marker bins against 3 adjacent guard bins and requiring consecutive frame confirmation.
+ * Real-time Goertzel detector over streaming 16-bit LE mono PCM chunks.
+ * Detects BOTH:
+ *  1) Native PoE 2 PlayAlertSound 6 (NeverSink Divine/T0) — sustained narrowband 526 Hz bell
+ *     (requires 4+ consecutive 42ms frames with high peak-to-neighbor ratio, boosted by 164 Hz onset).
+ *  2) Optional ultrasonic dual-tone CustomAlertSound marker (18.45 kHz + 19.65 kHz).
  */
 function createToneDetector({
   sampleRate = SAMPLE_RATE,
@@ -94,15 +104,37 @@ function createToneDetector({
   confirmFrames = 2,
   minPower = 1e-5,
   minRatio = 6,
+  bellMinPower = 3e-7,
+  bellMinRatio = 25,
+  bellConfirmFrames = 4,
   now = () => Date.now(),
   onDetected = () => {},
 } = {}) {
   const ring = new Float32Array(frameSize);
+  const bellRing = new Float32Array(frameSize * 2);
   let ringPos = 0;
+  let bellPos = 0;
   let leftoverByte = null;
   let streak = 0;
+  let bellStreak = 0;
+  let onsetFramesAgo = 999;
   let lastTriggerAt = -Infinity;
   let totalSamples = 0;
+
+  function fire(kind, ratio) {
+    const ts = now();
+    if (ts - lastTriggerAt < cooldownMs) return;
+    lastTriggerAt = ts;
+    streak = 0;
+    bellStreak = 0;
+    onDetected({
+      kind,
+      at: ts,
+      sampleOffset: totalSamples,
+      latencyMs: Math.round((totalSamples / sampleRate) * 1000),
+      ratio,
+    });
+  }
 
   function analyzeFrame() {
     const m0 = goertzelPower(ring, 0, frameSize, MARKER_FREQS[0], sampleRate);
@@ -121,21 +153,36 @@ function createToneDetector({
 
     if (hit) {
       streak++;
-      if (streak >= confirmFrames) {
-        const ts = now();
-        if (ts - lastTriggerAt >= cooldownMs) {
-          lastTriggerAt = ts;
-          streak = 0;
-          onDetected({
-            at: ts,
-            sampleOffset: totalSamples,
-            latencyMs: Math.round((totalSamples / sampleRate) * 1000),
-            ratio: minMarker / floor,
-          });
-        }
-      }
+      if (streak >= confirmFrames) fire('ultrasonic', minMarker / floor);
     } else {
       streak = 0;
+    }
+  }
+
+  function analyzeBellFrame() {
+    const N = bellRing.length; // 2048 samples (~42.7 ms at 48 kHz)
+    const pBell = goertzelPower(bellRing, 0, N, BELL_FREQ, sampleRate, true);
+    const gLow = goertzelPower(bellRing, 0, N, BELL_GUARDS[0], sampleRate, true);
+    const gHi = goertzelPower(bellRing, 0, N, BELL_GUARDS[1], sampleRate, true);
+    const pOnset = goertzelPower(bellRing, 0, N, BELL_ONSET_FREQ, sampleRate, true);
+
+    if (pOnset >= 2e-7 && pOnset > pBell) {
+      onsetFramesAgo = 0;
+    } else if (onsetFramesAgo < 999) {
+      onsetFramesAgo++;
+    }
+
+    const guardAvg = Math.max((gLow + gHi) / 2, 1e-10);
+    const ratio = pBell / guardAvg;
+    // Slightly stricter ratio when no 164 Hz onset was seen right before (e.g. loud combat).
+    const needRatio = onsetFramesAgo <= 18 ? bellMinRatio : bellMinRatio * 2;
+    const needFrames = onsetFramesAgo <= 18 ? bellConfirmFrames : bellConfirmFrames + 1;
+
+    if (pBell >= bellMinPower && ratio >= needRatio) {
+      bellStreak++;
+      if (bellStreak >= needFrames) fire('divine-bell', ratio);
+    } else {
+      bellStreak = 0;
     }
   }
 
@@ -151,19 +198,28 @@ function createToneDetector({
       buf = buf.subarray(0, buf.length - 1);
     }
     for (let off = 0; off < buf.length; off += 2) {
-      ring[ringPos++] = buf.readInt16LE(off) / 32768;
+      const s = buf.readInt16LE(off) / 32768;
+      ring[ringPos++] = s;
+      bellRing[bellPos++] = s;
       totalSamples++;
       if (ringPos >= frameSize) {
         analyzeFrame();
         ringPos = 0;
+      }
+      if (bellPos >= bellRing.length) {
+        analyzeBellFrame();
+        bellPos = 0;
       }
     }
   }
 
   function reset() {
     ringPos = 0;
+    bellPos = 0;
     leftoverByte = null;
     streak = 0;
+    bellStreak = 0;
+    onsetFramesAgo = 999;
     totalSamples = 0;
   }
 

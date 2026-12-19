@@ -106,4 +106,23 @@ test('handles fragmented odd-byte streaming PCM chunks', () => {
   assert.equal(hits.length, 1);
 });
 
+test('detects native PoE 2 Divine bell (164 Hz onset + 526 Hz sustain) without filter changes', () => {
+  const hits = [];
+  const onsetSamples = Math.round(SAMPLE_RATE * 0.25);
+  const bellSamples = Math.round(SAMPLE_RATE * 0.35);
+  const buf = Buffer.alloc((onsetSamples + bellSamples) * 2);
+  for (let i = 0; i < onsetSamples; i++) {
+    const s = 0.05 * Math.sin((2 * Math.PI * 164 * i) / SAMPLE_RATE);
+    buf.writeInt16LE(Math.round(s * 32767), i * 2);
+  }
+  for (let i = 0; i < bellSamples; i++) {
+    const s = 0.04 * Math.sin((2 * Math.PI * 526 * i) / SAMPLE_RATE);
+    buf.writeInt16LE(Math.round(s * 32767), (onsetSamples + i) * 2);
+  }
+  const det = createToneDetector({ onDetected: (info) => hits.push(info) });
+  det.pushPcm(buf);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].kind, 'divine-bell');
+});
+
 console.log(`\ndrop-alert: ${passed} testes OK`);

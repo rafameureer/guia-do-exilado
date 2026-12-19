@@ -2677,7 +2677,7 @@ export const EN: Record<string, string> = {
   'live.badPrice': 'Type a price above zero.',
   'dropAlert.title': 'Visual drop alert (Divine / T0)',
   'dropAlert.enabled': 'Enable visual drop alert',
-  'dropAlert.enabled.d': 'Listens for the filter signature sound via PipeWire (Linux) and flashes a banner over the game, even with headphones muted.',
+  'dropAlert.enabled.d': 'Listens for the native PoE 2 / NeverSink Divine / T0 alert sound via PipeWire and flashes a banner over the game — no filter edits required.',
   'dropAlert.duration': 'Display duration',
   'dropAlert.duration.d': 'How long the alert banner stays visible over the game.',
   'dropAlert.test': 'Alert preview',
