@@ -870,6 +870,7 @@ export interface ExiladoBridge {
     dragEnd(): void;
     resetPosition(): void;
   };
+  dropAlert: ExiladoDropAlertApi;
 }
 
 export interface ChannelStatus {
@@ -1142,4 +1143,24 @@ export interface ExiladoLiveApi {
   dragStart(): void;
   dragEnd(): void;
   pin(pinned: boolean): void;
+}
+
+export interface DropAlertStatus {
+  available: boolean;
+  running: boolean;
+  error: string;
+  soundInstalled: boolean;
+  filterActive: boolean;
+  filterRuleEnabled: boolean;
+  snippet: string;
+  filename: string;
+  gameDir: string;
+  ok?: boolean;
+}
+
+export interface ExiladoDropAlertApi {
+  status(): Promise<DropAlertStatus>;
+  test(): Promise<{ ok: boolean }>;
+  installSound(): Promise<DropAlertStatus>;
+  applyFilter(enable?: boolean): Promise<DropAlertStatus>;
 }

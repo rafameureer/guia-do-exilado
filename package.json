@@ -52,6 +52,7 @@
     "test:hotkeys": "node --no-warnings scripts/test-hotkey-swap.mjs",
     "test:linux": "node --no-warnings scripts/test-linux-paths.mjs",
     "test:linux-platform": "node --no-warnings scripts/test-linux-platform.mjs",
+    "test:drop-alert": "node --no-warnings scripts/test-drop-alert.mjs",
     "test:obs-focus": "node --no-warnings scripts/test-obs-focus.mjs",
     "test:log-stream": "node --no-warnings scripts/test-log-stream.mjs",
     "test:log-session": "node --no-warnings scripts/test-log-session.mjs",

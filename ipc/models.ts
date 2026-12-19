@@ -180,6 +180,11 @@ export interface AppConfig {
     layout: HudLayout;
     position?: { x: number; y: number };
   };
+  dropAlert: {
+    enabled: boolean;
+    durationSec: number;
+    filterRule: boolean;
+  };
   // Global keys register only with PoE2 in front; from gemSetPrev on, keys are read inside an open overlay and never taken from the game.
   hotkeys: {
     prev: string;

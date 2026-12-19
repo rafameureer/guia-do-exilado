@@ -361,6 +361,12 @@ function browserFallback(): ExiladoBridge {
       dragEnd: () => {},
       resetPosition: () => {},
     },
+    dropAlert: {
+      status: async () => ({ available: false, running: false, error: 'browser', soundInstalled: false, filterActive: false, filterRuleEnabled: false, snippet: '', filename: 'GuiaDoExiladoDivine.wav', gameDir: '' }),
+      test: async () => ({ ok: false }),
+      installSound: async () => ({ available: false, running: false, error: 'browser', soundInstalled: false, filterActive: false, filterRuleEnabled: false, snippet: '', filename: 'GuiaDoExiladoDivine.wav', gameDir: '', ok: false }),
+      applyFilter: async () => ({ available: false, running: false, error: 'browser', soundInstalled: false, filterActive: false, filterRuleEnabled: false, snippet: '', filename: 'GuiaDoExiladoDivine.wav', gameDir: '', ok: false }),
+    },
   };
 }
 

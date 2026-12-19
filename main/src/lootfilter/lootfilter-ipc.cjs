@@ -17,6 +17,7 @@ const { applyIntents, validateIntent, cleanTarget } = require('./filter-intents.
 const { mergeIntents, withoutLook } = require('./filter-changes.cjs');
 const { buildView } = require('./filter-view.cjs');
 const sounds = require('./alert-sounds.cjs');
+const { applyVisualDropBlock } = require('../drop-alert/drop-alert-ipc.cjs');
 
 const FOCUS_WAIT_MS = 1500;
 const FOCUS_POLL_MS = 50;
@@ -177,7 +178,9 @@ async function applyToGame() {
   const target = paths.localFilterPath(ctx.dir);
   try {
     lfStore.backupLocal(target);
-    lfStore.writeAtomic(target, serializeFilter(stripOnlineHeader(filter)));
+    let out = serializeFilter(stripOnlineHeader(filter));
+    if (shared.config?.dropAlert?.filterRule) out = applyVisualDropBlock(out, true);
+    lfStore.writeAtomic(target, out);
   } catch (err) {
     dlog('lootfilter: erro ao gravar', { code: errorCode(err) });
     return { error: 'write-failed' };

@@ -82,6 +82,7 @@ const followPages = require('./follow/page-window.cjs');
 
 // --- slot: live ---
 const tradeLiveIpc = require('./trade/trade-live-ipc.cjs');
+const dropAlertIpc = require('./drop-alert/drop-alert-ipc.cjs');
 
 // Test-only switches that loosen the focus and clipboard checks never apply to a release build.
 if (app.isPackaged) security.stripTestEnv(process.env);
@@ -152,6 +153,7 @@ function registerIpc() {
 
   // --- slot: live ---
   tradeLiveIpc.registerTradeLiveIpc();
+  dropAlertIpc.registerDropAlertIpc();
 }
 
 app.on('second-instance', () => mainWindow.showMain());

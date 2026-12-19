@@ -409,4 +409,42 @@
   }
 </section>
 
+<section class="ov-block" [class.open]="isOpen('dropAlert')">
+  <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.dropAlert }" />
+  @if (isOpen('dropAlert')) {
+    <div class="ov-body">
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'dropAlert.enabled' | t }}</span>
+          <span class="d">{{ 'dropAlert.enabled.d' | t }}</span>
+        </div>
+        <div class="set-ctrl">
+          <input type="checkbox" class="toggle" [checked]="state.c().dropAlert.enabled" (change)="setDropAlertEnabled($event)" />
+        </div>
+      </label>
+      <div class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'dropAlert.duration' | t }}</span>
+          <span class="d">{{ 'dropAlert.duration.d' | t }}</span>
+        </div>
+        <div class="set-ctrl">
+          <input type="range" min="2" max="12" step="1" [value]="state.c().dropAlert.durationSec" [attr.aria-label]="'dropAlert.duration' | t" (change)="setDropAlertDuration($any($event.target).value)" />
+          <span class="val">{{ state.c().dropAlert.durationSec }} s</span>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'dropAlert.test' | t }}</span>
+          @if (dropStatus(); as ds) {
+            <span class="d">{{ (ds.running ? 'dropAlert.status.running' : ds.available ? 'dropAlert.status.ready' : 'dropAlert.status.unavailable') | t }}</span>
+          }
+        </div>
+        <div class="set-ctrl">
+          <button class="btn small" (click)="testDropAlert()">{{ 'dropAlert.testBtn' | t }}</button>
+        </div>
+      </div>
+    </div>
+  }
+</section>
+
 <p class="set-note foot">{{ 'set.overlays.menus' | t: { regex: keyName('regexMenu'), macros: keyName('macroMenu') } }}</p>

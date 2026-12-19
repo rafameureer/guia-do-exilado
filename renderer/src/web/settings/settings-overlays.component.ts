@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import type { DropAlertStatus } from '../../../../ipc/types';
 import type { HudLayout, OverlaySizeKind } from '../background/models';
 import { bridge } from '../background/bridge';
 import { ConfigService, OVERLAY_SCALE_MAX, OVERLAY_SCALE_MIN, OVERLAY_SIZE_MAX, OVERLAY_SIZE_MIN, clampOverlayScale } from '../background/config.service';
@@ -35,7 +36,7 @@ type RunesBlock = 'runes';
 // --- slot: follow ---
 type FollowBlock = 'follow';
 
-type BlockId = 'hud' | 'layouts' | 'item' | 'map' | 'compare' | 'price' | 'alarm' | 'note' | GemsBlock | TreeBlock | StashBlock | RunesBlock | FollowBlock;
+type BlockId = 'hud' | 'layouts' | 'item' | 'map' | 'compare' | 'price' | 'alarm' | 'note' | 'dropAlert' | GemsBlock | TreeBlock | StashBlock | RunesBlock | FollowBlock;
 interface Block {
   id: BlockId;
   icon: string;
@@ -64,6 +65,25 @@ export class SettingsOverlaysComponent {
   private follow = inject(FollowService);
   // Result of "Testar aviso": waiting for the notice, or no followed build.
   protected readonly noticeTest = signal<'' | 'wait' | 'none'>('');
+  protected readonly dropStatus = signal<DropAlertStatus | null>(null);
+
+  protected async refreshDropStatus(): Promise<void> {
+    this.dropStatus.set(await bridge.dropAlert.status());
+  }
+
+  protected async setDropAlertEnabled(ev: Event): Promise<void> {
+    this.state.patchBool('dropAlert', 'enabled', ev);
+    setTimeout(() => void this.refreshDropStatus(), 250);
+  }
+
+  protected setDropAlertDuration(raw: string): void {
+    const n = Math.max(2, Math.min(12, Math.round(Number(raw) || 5)));
+    this.cfg.patch({ dropAlert: { ...this.state.c().dropAlert, durationSec: n } });
+  }
+
+  protected async testDropAlert(): Promise<void> {
+    await bridge.dropAlert.test();
+  }
 
   protected testNotice(): void {
     const state = this.follow.testNotice() ? 'wait' : 'none';
@@ -86,6 +106,7 @@ export class SettingsOverlaysComponent {
     price: { id: 'price', icon: 'coins', title: 'set.ovSize.price' },
     alarm: { id: 'alarm', icon: 'bell', title: 'set.ovAlarm' },
     note: { id: 'note', icon: 'scroll', title: 'set.ovSize.note' },
+    dropAlert: { id: 'dropAlert', icon: 'bell', title: 'dropAlert.title' },
 
     // --- slot: gems ---
     gems: { id: 'gems', icon: 'gem', title: 'gemsov.title' },
@@ -110,12 +131,14 @@ export class SettingsOverlaysComponent {
   }
 
   protected toggle(id: BlockId): void {
+    const opening = !this.open().has(id);
     this.open.update((cur) => {
       const next = new Set(cur);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+    if (opening && id === 'dropAlert') void this.refreshDropStatus();
   }
 
   protected keyName(k: 'regexMenu' | 'macroMenu'): string {

@@ -75,6 +75,23 @@
               <p class="banner"><app-icon name="info" [size]="16" /> {{ (st.changes ? 'lf.pendingHint' : 'lf.pendingUndone') | t }}</p>
             }
 
+            @if (dropStatus(); as ds) {
+              <p class="banner">
+                <app-icon name="bell" [size]="16" />
+                <span class="grow">
+                  <strong>{{ 'dropAlert.filter.title' | t }}</strong> —
+                  {{ (ds.soundInstalled && ds.filterActive ? 'dropAlert.filter.active' : ds.soundInstalled ? 'dropAlert.filter.soundOnly' : 'dropAlert.filter.inactive') | t }}
+                </span>
+                <button class="btn small primary" (click)="toggleDropFilter(!ds.filterActive)" [disabled]="dropBusy()">
+                  {{ (ds.filterActive ? 'dropAlert.filter.remove' : 'dropAlert.filter.install') | t }}
+                </button>
+                <button class="btn small" (click)="copyDropSnippet()" [disabled]="dropBusy()">
+                  {{ (snippetCopied() ? 'dropAlert.filter.copied' : 'dropAlert.filter.copy') | t }}
+                </button>
+                <button class="btn small" (click)="testDropAlert()">{{ 'dropAlert.testBtn' | t }}</button>
+              </p>
+            }
+
             @if (state.view()) {
               @if (!state.groups().length) {
                 <section class="card setup">

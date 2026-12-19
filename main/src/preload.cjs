@@ -287,4 +287,10 @@ contextBridge.exposeInMainWorld('exilado', {
     dragEnd: () => ipcRenderer.send('hud:drag-end'),
     resetPosition: () => ipcRenderer.send('hud:reset-position'),
   },
+  dropAlert: {
+    status: () => ipcRenderer.invoke('drop-alert:status'),
+    test: () => ipcRenderer.invoke('drop-alert:test'),
+    installSound: () => ipcRenderer.invoke('drop-alert:install-sound'),
+    applyFilter: (enable) => ipcRenderer.invoke('drop-alert:apply-filter', enable),
+  },
 });

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import type { DropAlertStatus } from '../../../../ipc/types';
+import { bridge } from '../background/bridge';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { PageHeadComponent } from '../ui/page-head.component';
@@ -38,6 +40,9 @@ export class LootfilterComponent implements OnInit {
   protected readonly state = inject(LootfilterState);
   protected readonly CHANGES = CHANGES;
   protected readonly HELP = HELP;
+  protected readonly dropStatus = signal<DropAlertStatus | null>(null);
+  protected readonly dropBusy = signal(false);
+  protected readonly snippetCopied = signal(false);
 
   protected readonly navItems = computed<SideNavItem[]>(() => [
     { id: HELP, icon: 'help', label: 'lf.howTo' },
@@ -83,6 +88,33 @@ export class LootfilterComponent implements OnInit {
 
   ngOnInit(): void {
     void this.state.start();
+    void this.refreshDropStatus();
+  }
+
+  protected async refreshDropStatus(): Promise<void> {
+    this.dropStatus.set(await bridge.dropAlert.status());
+  }
+
+  protected async toggleDropFilter(enable: boolean): Promise<void> {
+    this.dropBusy.set(true);
+    try {
+      const res = await bridge.dropAlert.applyFilter(enable);
+      this.dropStatus.set(res);
+    } finally {
+      this.dropBusy.set(false);
+    }
+  }
+
+  protected async copyDropSnippet(): Promise<void> {
+    const snippet = this.dropStatus()?.snippet;
+    if (!snippet) return;
+    await navigator.clipboard.writeText(snippet).catch(() => {});
+    this.snippetCopied.set(true);
+    setTimeout(() => this.snippetCopied.set(false), 1800);
+  }
+
+  protected async testDropAlert(): Promise<void> {
+    await bridge.dropAlert.test();
   }
 
   protected openEntry(id: string): void {
