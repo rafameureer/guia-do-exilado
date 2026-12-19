@@ -72,13 +72,13 @@ export class SettingsOverlaysComponent {
   }
 
   protected async setDropAlertEnabled(ev: Event): Promise<void> {
-    this.state.patchBool('dropAlert', 'enabled', ev);
+    this.cfg.patch('dropAlert', { enabled: (ev.target as HTMLInputElement).checked });
     setTimeout(() => void this.refreshDropStatus(), 250);
   }
 
   protected setDropAlertDuration(raw: string): void {
     const n = Math.max(2, Math.min(12, Math.round(Number(raw) || 5)));
-    this.cfg.patch({ dropAlert: { ...this.state.c().dropAlert, durationSec: n } });
+    this.cfg.patch('dropAlert', { durationSec: n });
   }
 
   protected async testDropAlert(): Promise<void> {
